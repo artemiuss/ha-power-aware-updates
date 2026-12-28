@@ -2,77 +2,105 @@ blueprint:
   name: Power-aware updates
   description: One update per schedule. Defaults to notification only.
   domain: automation
+  homeassistant:
+    min_version: "2024.10.0"
   input:
-    upgrade:
-      name: Update entity
-      selector:
-        entity: {domain: update}
-    grid:
-      name: Grid present
-      selector:
-        entity: {domain: binary_sensor}
-    connection:
-      name: Inverter connection
-      selector:
-        entity: {domain: binary_sensor}
-    voltage:
-      name: Grid voltage (V)
-      selector:
-        entity: {domain: sensor}
-    battery:
-      name: Battery charge (%)
-      selector:
-        entity: {domain: sensor}
-    backup_time:
-      name: Last successful automatic backup (timestamp)
-      selector:
-        entity: {domain: sensor}
-    manager:
-      name: Backup manager state
-      selector:
-        entity: {domain: sensor}
-    load:
-      name: Optional plug that must be off for five minutes
-      default: ""
-      selector:
-        entity: {domain: switch}
-    week:
-      name: ISO week schedule
-      default: every
-      selector:
-        select:
-          options: [every, even, odd]
-    idle_meter:
-      name: Optional power sensor to allow idle plugs below 10 W
-      default: ""
-      selector:
-        entity: {domain: sensor}
-    weekday:
-      name: Day of week
-      default: sun
-      selector:
-        select:
-          options: [mon, tue, wed, thu, fri, sat, sun]
-    schedule:
-      name: Check at
-      default: "07:00:00"
-      selector:
-        time:
-    age:
-      name: Minimum hours since the update entity last changed or refreshed attributes
-      default: 72
-      selector:
-        number: {min: 0, max: 720, unit_of_measurement: h}
-    install:
-      name: Install automatically after all checks pass
-      default: false
-      selector:
-        boolean:
-    backup:
-      name: Request a pre-install backup (only for supported updates)
-      default: false
-      selector:
-        boolean:
+    target_device:
+      name: Update target
+      description: Use one automation per update entity.
+      input:
+        upgrade:
+          name: Update entity
+          selector:
+            entity: {domain: update}
+    power_supply:
+      name: Power supply
+      description: Select sensors from the same inverter. Charge must exceed 50 percent.
+      input:
+        grid:
+          name: Grid present
+          selector:
+            entity: {domain: binary_sensor}
+        connection:
+          name: Inverter connection
+          selector:
+            entity: {domain: binary_sensor}
+        voltage:
+          name: Grid voltage (V)
+          selector:
+            entity: {domain: sensor}
+        battery:
+          name: Battery charge (%)
+          selector:
+            entity: {domain: sensor}
+    backup_status:
+      name: Backup status
+      description: Choose the timestamp of the last successful automatic backup and the backup manager state.
+      input:
+        backup_time:
+          name: Last successful automatic backup (timestamp)
+          selector:
+            entity: {domain: sensor}
+        manager:
+          name: Backup manager state
+          selector:
+            entity: {domain: sensor}
+    timing:
+      name: Schedule
+      description: Times use the Home Assistant time zone. Stagger checks for different devices.
+      input:
+        weekday:
+          name: Day of week
+          default: sun
+          selector:
+            select:
+              options: [mon, tue, wed, thu, fri, sat, sun]
+        schedule:
+          name: Check at
+          default: "07:00:00"
+          selector:
+            time:
+        week:
+          name: ISO week schedule
+          default: every
+          selector:
+            select:
+              options: [every, even, odd]
+        age:
+          name: Minimum hours since the update entity last changed or refreshed attributes
+          default: 72
+          selector:
+            number: {min: 0, max: 720, unit_of_measurement: h}
+    activity:
+      name: Plug activity
+      description: Leave both blank for other devices. An idle meter can allow updates while the plug is on.
+      collapsed: true
+      input:
+        load:
+          name: Optional plug that must be off for five minutes
+          default: ""
+          selector:
+            entity: {domain: switch}
+        idle_meter:
+          name: Optional power sensor to allow idle plugs below 10 W
+          default: ""
+          selector:
+            entity: {domain: sensor}
+    installation:
+      name: Installation options
+      description: Notifications only by default. Verify a notification before enabling automatic installation.
+      collapsed: true
+      input:
+        install:
+          name: Install automatically after all checks pass
+          default: false
+          selector:
+            boolean:
+        backup:
+          name: Request a pre-install backup (only for supported updates)
+          default: false
+          selector:
+            boolean:
 mode: single
 variables:
   item: !input upgrade

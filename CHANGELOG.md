@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.0
+
+- Import from the README and configure the automation in grouped Home Assistant editor sections.
+- Keep all existing input IDs, defaults and automation behavior.
+- Test section visibility and opt-in defaults alongside the existing simulated device tests.
+
+[Compare with v0.2.0](https://github.com/artemiuss/ha-power-aware-updates/compare/v0.2.0...v0.3.0)
+
 ## v0.2.0
 
 - Run checks against Home Assistant Core 2026.11.3 and 2026.12.3.

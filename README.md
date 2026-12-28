@@ -11,6 +11,10 @@ Check for updates at a chosen time while accounting for unstable grid power, bac
 
 ## Install
 
+[![Import blueprint into Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fartemiuss%2Fha-power-aware-updates%2Fblob%2Fmain%2Fpower_updates.yaml)
+
+Use the button to preview and import from the main branch. For a specific release use the YAML file from that release. The editor groups settings into **Update target**, **Power supply**, **Backup status**, **Schedule**, **Plug activity**, **Installation options**. Sections require Home Assistant 2024.10 or newer for this blueprint.
+
 1. Import the raw [power_updates.yaml](power_updates.yaml) URL in Settings → Automations & scenes → Blueprints or copy it into `config/blueprints/automation/artemiuss/` and reload automations.
 2. Create one automation per update entity. Choose a day, local time and optionally even or odd ISO weeks. Stagger updates, especially if a restart is expected.
 3. Map both binary sensors, grid voltage in volts, charge in percent, the last successful automatic backup timestamp and backup manager. For a smart plug also select its switch. The optional idle power sensor must belong to that switch.
@@ -27,7 +31,7 @@ Enable pre-install backup only for targets that support it. When an install runs
 
 ## Upgrade and rollback
 
-The packaged files match v0.1.0 byte for byte. Existing installations can keep their current configuration.
+Version 0.3 groups the editor fields. All existing input IDs, defaults, triggers and actions are preserved. Keep the original blueprint path so existing automations still find it.
 
 Save the current blueprint and automation YAML. Disable the affected schedules while updating. Replace the blueprint at its existing path and reload automations. Check each target, local schedule and install option. Verify a notification-only run before enabling installation. To revert, restore both files and reload automations. This only reverts automation logic. It cannot reverse an installed update.
 
