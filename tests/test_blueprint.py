@@ -91,7 +91,10 @@ async def run(directory):
         assert calls == list(expected), (label, calls, expected)
         print("PASS", label)
 
+    requests = []
+
     async def record(call):
+        requests.append(dict(call.data))
         calls.append(f"{call.domain}.{call.service}")
 
     hass.services.async_register("update", "install", record)
@@ -193,6 +196,33 @@ async def run(directory):
         assert "version changed" in logs[-1]
     else:
         await expect(retry, "no retry across midnight", "log")
+    recovery = None
+    set_state("battery", 80)
+    set_state("upgrade", "off")
+    set_state("upgrade", "on", age=73 * 3600, attrs={"in_progress": True})
+    await expect(retry, "busy updater cannot be retried", "log")
+    assert "already in progress" in logs[-1]
+    set_state("upgrade", "off")
+    set_state("upgrade", "on", age=73 * 3600)
+    for value in (101, -1, "nan", "unavailable"):
+        set_state("battery", value)
+        await expect(single, f"invalid charge {value}", "log")
+        assert "Battery" in logs[-1]
+    set_state("battery", 80)
+    for value in (190, 260, "unavailable", "nan"):
+        set_state("voltage", value)
+        await expect(single, f"invalid voltage {value}", "log")
+        assert "Voltage" in logs[-1]
+    set_state("voltage", 232)
+    set_state("backup_time", (now + timedelta(hours=1)).isoformat())
+    await expect(single, "future backup cannot satisfy readiness", "log")
+    set_state("backup_time", (now - timedelta(hours=1)).isoformat())
+    for backup in (True, False):
+        install = await compile_rule(weekday=day, retry_count=2, retry_minutes=5,
+                                     install=True, backup=backup, fast=True)
+        requests.clear()
+        await expect(install, f"single simulated installation with backup={backup}", "update.install", notification)
+        assert len(requests) == 1 and requests[0].get("backup", False) is backup
     await hass.async_stop(force=True)
 
 
