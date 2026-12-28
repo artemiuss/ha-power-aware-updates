@@ -1,6 +1,6 @@
 # Power-Aware Updates
 
-**English** · [Русский](README.ru.md) · [Project catalog](https://artemiuss.github.io/ha-power-suite/)
+[Project catalog](https://artemiuss.github.io/ha-power-suite/)
 
 Check for updates at a chosen time while accounting for unstable grid power, backup status and optional appliance activity. This blueprint starts in **notification-only mode**.
 

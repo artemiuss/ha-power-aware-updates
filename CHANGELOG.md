@@ -3,7 +3,7 @@
 ## v0.6.0
 
 - Expand tests for invalid readings, update progress, future backups and one-shot requests with and without a backup.
-- Add Russian documentation and the [collection site](https://artemiuss.github.io/ha-power-suite/).
+- Link to the [collection site](https://artemiuss.github.io/ha-power-suite/).
 - Configure weekly Dependabot checks for the repository workflows.
 
 [Compare with v0.5.0](https://github.com/artemiuss/ha-power-aware-updates/compare/v0.5.0...v0.6.0)
