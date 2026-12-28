@@ -1,0 +1,11 @@
+*.exe
+*.pdb
+*.user
+url.txt
+settings.ini
+*.dat
+.env
+secrets.yaml
+.storage/
+__pycache__/
+.DS_Store

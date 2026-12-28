@@ -1,0 +1,21 @@
+type: entities
+title: Update prerequisites
+show_header_toggle: false
+entities:
+  - entity: binary_sensor.inverter_grid
+    name: Grid power
+    icon: mdi:transmission-tower
+  - entity: binary_sensor.inverter_connection
+    name: Inverter link
+    icon: mdi:lan-connect
+  - entity: sensor.inverter_grid_l1_voltage
+    name: Supply voltage
+  - entity: sensor.inverter_battery
+    name: Battery charge
+  - entity: sensor.backup_backup_manager_state
+    name: Backup manager
+    icon: mdi:backup-restore
+  - entity: sensor.backup_last_successful_automatic_backup
+    name: Last backup
+  - type: section
+    label: Check the automation trace for all conditions

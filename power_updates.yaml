@@ -1,0 +1,160 @@
+blueprint:
+  name: Power-aware updates
+  description: One update per schedule. Defaults to notification only.
+  domain: automation
+  input:
+    upgrade:
+      name: Update entity
+      selector:
+        entity: {domain: update}
+    grid:
+      name: Grid present
+      selector:
+        entity: {domain: binary_sensor}
+    connection:
+      name: Inverter connection
+      selector:
+        entity: {domain: binary_sensor}
+    voltage:
+      name: Grid voltage (V)
+      selector:
+        entity: {domain: sensor}
+    battery:
+      name: Battery charge (%)
+      selector:
+        entity: {domain: sensor}
+    backup_time:
+      name: Last successful automatic backup (timestamp)
+      selector:
+        entity: {domain: sensor}
+    manager:
+      name: Backup manager state
+      selector:
+        entity: {domain: sensor}
+    load:
+      name: Optional plug that must be off for five minutes
+      default: ""
+      selector:
+        entity: {domain: switch}
+    week:
+      name: ISO week schedule
+      default: every
+      selector:
+        select:
+          options: [every, even, odd]
+    idle_meter:
+      name: Optional power sensor to allow idle plugs below 10 W
+      default: ""
+      selector:
+        entity: {domain: sensor}
+    weekday:
+      name: Day of week
+      default: sun
+      selector:
+        select:
+          options: [mon, tue, wed, thu, fri, sat, sun]
+    schedule:
+      name: Check at
+      default: "07:00:00"
+      selector:
+        time:
+    age:
+      name: Minimum hours since the update entity last changed or refreshed attributes
+      default: 72
+      selector:
+        number: {min: 0, max: 720, unit_of_measurement: h}
+    install:
+      name: Install automatically after all checks pass
+      default: false
+      selector:
+        boolean:
+    backup:
+      name: Request a pre-install backup (only for supported updates)
+      default: false
+      selector:
+        boolean:
+mode: single
+variables:
+  item: !input upgrade
+  volts: !input voltage
+  last_backup: !input backup_time
+  plug: !input load
+  do_install: !input install
+  request_backup: !input backup
+  hours: !input age
+  day: !input weekday
+  parity: !input week
+  idle: !input idle_meter
+triggers:
+  - trigger: time
+    at: !input schedule
+actions:
+  # Keep checks inside the action sequence so Run actions cannot skip them.
+  - condition: template
+    value_template: "{{ now().weekday() == ['mon','tue','wed','thu','fri','sat','sun'].index(day) }}"
+  - condition: template
+    value_template: "{{ parity == 'every' or now().isocalendar().week % 2 == (1 if parity == 'odd' else 0) }}"
+  - condition: state
+    entity_id: !input upgrade
+    state: "on"
+  - condition: template
+    value_template: >-
+      {{ not state_attr(item, 'in_progress') and
+         as_timestamp(now()) - as_timestamp(states[item].last_updated) >= 3600 * hours }}
+  - condition: state
+    entity_id: !input grid
+    state: "on"
+    for: {minutes: 30}
+  - condition: state
+    entity_id: !input connection
+    state: "on"
+    for: {minutes: 30}
+  - condition: numeric_state
+    entity_id: !input voltage
+    above: 190
+    below: 260
+  - condition: template
+    value_template: "{{ 0 <= as_timestamp(now()) - as_timestamp(states[volts].last_reported, 0) < 120 }}"
+  - condition: numeric_state
+    entity_id: !input battery
+    above: 50
+    below: 100.01
+  - condition: state
+    entity_id: !input manager
+    state: idle
+  - condition: template
+    value_template: >-
+      {{ 0 <= as_timestamp(now()) - as_timestamp(states(last_backup), 0) < 43200 and
+         (plug == '' or (is_state(plug, 'off') and
+         as_timestamp(now()) - as_timestamp(states[plug].last_changed) >= 300) or
+         (idle != '' and is_state(plug, 'on') and 0 <= states(idle) | float(-1) < 10 and
+         0 <= as_timestamp(now()) - as_timestamp(states[idle].last_reported, 0) < 120)) }}
+  - if:
+      - condition: template
+        value_template: "{{ do_install }}"
+    then:
+      - if:
+          - condition: template
+            value_template: "{{ request_backup }}"
+        then:
+          - action: update.install
+            target: {entity_id: !input upgrade}
+            data: {backup: true}
+            continue_on_error: true
+        else:
+          - action: update.install
+            target: {entity_id: !input upgrade}
+            continue_on_error: true
+      - delay: "00:20:00"
+      - condition: template
+        value_template: "{{ not is_state(item, 'off') }}"
+      - action: persistent_notification.create
+        data:
+          title: Check the update
+          message: "{{ item }} has not confirmed completion. Check its version and logs."
+    else:
+      - action: persistent_notification.create
+        data:
+          title: Update ready
+          message: "{{ item }} passed all checks. Automatic installation is disabled."
+          notification_id: "power_check_{{ item }}"
