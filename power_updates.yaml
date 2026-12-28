@@ -5,6 +5,15 @@ blueprint:
   homeassistant:
     min_version: "2024.10.0"
   input:
+    setup:
+      name: Check your setup
+      description: Enable this first, save and use Run actions to see a report in Notifications. Normal operation is paused until you turn it off.
+      input:
+        check_only:
+          name: Check only
+          default: false
+          selector:
+            boolean:
     target_device:
       name: Update target
       description: Use one automation per update entity.
@@ -103,6 +112,11 @@ blueprint:
             boolean:
 mode: single
 variables:
+  checking: !input check_only
+  grid_id: !input grid
+  link_id: !input connection
+  battery_id: !input battery
+  manager_id: !input manager
   item: !input upgrade
   volts: !input voltage
   last_backup: !input backup_time
@@ -117,6 +131,36 @@ triggers:
   - trigger: time
     at: !input schedule
 actions:
+  - if:
+      - condition: template
+        value_template: "{{ checking }}"
+    then:
+      # Scheduled and periodic triggers remain silent during setup.
+      - if:
+          - condition: template
+            value_template: "{{ trigger is not defined or not trigger.platform | default(none) }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: Power-Aware Updates setup
+              notification_id: "power_setup_{{ item }}"
+              message: >-
+                {% if grid_id == link_id %}Select different grid and connection sensors.
+                {% elif idle != '' and plug == '' %}Choose a switch for the idle meter.
+                {% elif state_attr(volts, 'unit_of_measurement') not in [none, 'V'] or not is_number(states(volts)) %}Check voltage in V.
+                {% elif state_attr(battery_id, 'unit_of_measurement') not in [none, '%'] or not 0 <= states(battery_id) | float(-1) <= 100 %}Check battery charge in percent.
+                {% elif idle != '' and (state_attr(idle, 'unit_of_measurement') not in [none, 'W'] or not is_number(states(idle))) %}Check idle power in W.
+                {% elif states(grid_id) not in ['on','off'] or states(link_id) not in ['on','off'] or states(item) not in ['on','off'] %}Check grid, connection and update states.
+                {% elif plug != '' and states(plug) not in ['on','off'] %}Check the selected switch.
+                {% elif not has_value(manager_id) or as_timestamp(states(last_backup), none) is none %}Check backup status and timestamp.
+                {% else %}Inputs look valid. Verify the schedule and any optional plug assignment. This check does not establish update readiness.
+                {% endif %}
+      - stop: Setup check only
+  - condition: template
+    value_template: >-
+      {{ grid_id != link_id and state_attr(volts, 'unit_of_measurement') in [none, 'V']
+         and state_attr(battery_id, 'unit_of_measurement') in [none, '%']
+         and (idle == '' or (plug != '' and state_attr(idle, 'unit_of_measurement') in [none, 'W'])) }}
   # Keep checks inside the action sequence so Run actions cannot skip them.
   - condition: template
     value_template: "{{ now().weekday() == ['mon','tue','wed','thu','fri','sat','sun'].index(day) }}"

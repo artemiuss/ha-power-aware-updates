@@ -9,11 +9,17 @@ Check for updates at a chosen time while accounting for unstable grid power, bac
 
 ![Power-Aware Updates with simulated readings](docs/preview.png)
 
+## Check before enabling
+
+When creating a rule, turn on **Check only** before the first save. Select your entities, save and choose **Run actions**. Read the result in Home Assistant Notifications. Check the backup timestamp, grid and update entities, battery and power units and the optional plug pairing. Fix any problems and repeat. The report checks one rule at a time. Confirm the device assignments yourself.
+
+While **Check only** is on, automatic triggers stay silent and device actions are skipped. Turn it off after review. Older rules keep their previous behavior by default. Explicitly incompatible units and conflicting selections block the affected actions. Missing unit metadata still requires manual verification.
+
 ## Install
 
 [![Import blueprint into Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fartemiuss%2Fha-power-aware-updates%2Fblob%2Fmain%2Fpower_updates.yaml)
 
-Use the button to preview and import from the main branch. For a specific release use the YAML file from that release. The editor groups settings into **Update target**, **Power supply**, **Backup status**, **Schedule**, **Plug activity**, **Installation options**. Sections require Home Assistant 2024.10 or newer for this blueprint.
+Use the button to preview and import from the main branch. For a specific release use the YAML file from that release. The editor groups settings into **Check your setup**, **Update target**, **Power supply**, **Backup status**, **Schedule**, **Plug activity**, **Installation options**. Sections require Home Assistant 2024.10 or newer for this blueprint.
 
 1. Import the raw [power_updates.yaml](power_updates.yaml) URL in Settings → Automations & scenes → Blueprints or copy it into `config/blueprints/automation/artemiuss/` and reload automations.
 2. Create one automation per update entity. Choose a day, local time and optionally even or odd ISO weeks. Stagger updates, especially if a restart is expected.
@@ -31,7 +37,7 @@ Enable pre-install backup only for targets that support it. When an install runs
 
 ## Upgrade and rollback
 
-Version 0.3 groups the editor fields. All existing input IDs, defaults, triggers and actions are preserved. Keep the original blueprint path so existing automations still find it.
+Version 0.3 groups the editor fields. Version 0.4 adds optional setup checks and rejects conflicting assignments. All previous input IDs and defaults remain available. Keep the original blueprint path so existing automations still find it.
 
 Save the current blueprint and automation YAML. Disable the affected schedules while updating. Replace the blueprint at its existing path and reload automations. Check each target, local schedule and install option. Verify a notification-only run before enabling installation. To revert, restore both files and reload automations. This only reverts automation logic. It cannot reverse an installed update.
 
