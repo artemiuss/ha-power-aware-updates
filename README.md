@@ -9,6 +9,12 @@ Check for updates at a chosen time while accounting for unstable grid power, bac
 
 ![Power-Aware Updates with simulated readings](docs/preview.png)
 
+## Missed checks
+
+In the automation editor open **Missed checks**. Set 0–6 extra readiness checks and a delay of 5–120 minutes. The defaults keep one check at the scheduled time and logging off. Enable **Record skipped checks in Activity** for a per-target reason, attempt number and retry decision. Only scheduled days and weeks are evaluated.
+
+Each retry reads the current grid, battery, backup, activity and update states. A new calendar day, changed version, invalid assignments, missing update or installation already in progress ends the run. A successful check ends the loop after one notification or one installation request. Failed installations are never retried automatically. Restarting Home Assistant cancels outstanding delays.
+
 ## Check before enabling
 
 When creating a rule, turn on **Check only** before the first save. Select your entities, save and choose **Run actions**. Read the result in Home Assistant Notifications. Check the backup timestamp, grid and update entities, battery and power units and the optional plug pairing. Fix any problems and repeat. The report checks one rule at a time. Confirm the device assignments yourself.
@@ -19,7 +25,7 @@ While **Check only** is on, automatic triggers stay silent and device actions ar
 
 [![Import blueprint into Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fartemiuss%2Fha-power-aware-updates%2Fblob%2Fmain%2Fpower_updates.yaml)
 
-Use the button to preview and import from the main branch. For a specific release use the YAML file from that release. The editor groups settings into **Check your setup**, **Update target**, **Power supply**, **Backup status**, **Schedule**, **Plug activity**, **Installation options**. Sections require Home Assistant 2024.10 or newer for this blueprint.
+Use the button to preview and import from the main branch. For a specific release use the YAML file from that release. The editor groups settings into **Check your setup**, **Update target**, **Power supply**, **Backup status**, **Schedule**, **Missed checks**, **Plug activity**, **Installation options**. Sections require Home Assistant 2024.10 or newer for this blueprint.
 
 1. Import the raw [power_updates.yaml](power_updates.yaml) URL in Settings → Automations & scenes → Blueprints or copy it into `config/blueprints/automation/artemiuss/` and reload automations.
 2. Create one automation per update entity. Choose a day, local time and optionally even or odd ISO weeks. Stagger updates, especially if a restart is expected.

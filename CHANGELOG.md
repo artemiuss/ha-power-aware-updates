@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.5.0
+
+- Retry temporary readiness failures within the original day with bounded delays.
+- Record optional skip reasons and retry decisions in Home Assistant Activity.
+- Keep installation requests single-shot and stop retries on version changes.
+
+[Compare with v0.4.0](https://github.com/artemiuss/ha-power-aware-updates/compare/v0.4.0...v0.5.0)
+
 ## v0.4.0
 
 - Run a setup check from the automation editor without operating devices.

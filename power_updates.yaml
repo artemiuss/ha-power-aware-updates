@@ -80,6 +80,26 @@ blueprint:
           default: 72
           selector:
             number: {min: 0, max: 720, unit_of_measurement: h}
+    retries:
+      name: Missed checks
+      description: Retry temporary readiness failures on the same day. Installation commands are never repeated.
+      collapsed: true
+      input:
+        retry_count:
+          name: Extra readiness checks
+          default: 0
+          selector:
+            number: {min: 0, max: 6, step: 1, mode: box}
+        retry_minutes:
+          name: Minutes between checks
+          default: 30
+          selector:
+            number: {min: 5, max: 120, step: 1, mode: box, unit_of_measurement: min}
+        log_skips:
+          name: Record skipped checks in Activity
+          default: false
+          selector:
+            boolean:
     activity:
       name: Plug activity
       description: Leave both blank for other devices. An idle meter can allow updates while the plug is on.
@@ -112,6 +132,9 @@ blueprint:
             boolean:
 mode: single
 variables:
+  extra_checks: !input retry_count
+  interval_minutes: !input retry_minutes
+  write_log: !input log_skips
   checking: !input check_only
   grid_id: !input grid
   link_id: !input connection
@@ -156,77 +179,100 @@ actions:
                 {% else %}Inputs look valid. Verify the schedule and any optional plug assignment. This check does not establish update readiness.
                 {% endif %}
       - stop: Setup check only
+  # A run can cross midnight only while waiting. Never carry an installation into a new day.
   - condition: template
     value_template: >-
-      {{ grid_id != link_id and state_attr(volts, 'unit_of_measurement') in [none, 'V']
-         and state_attr(battery_id, 'unit_of_measurement') in [none, '%']
-         and (idle == '' or (plug != '' and state_attr(idle, 'unit_of_measurement') in [none, 'W'])) }}
-  # Keep checks inside the action sequence so Run actions cannot skip them.
-  - condition: template
-    value_template: "{{ now().weekday() == ['mon','tue','wed','thu','fri','sat','sun'].index(day) }}"
-  - condition: template
-    value_template: "{{ parity == 'every' or now().isocalendar().week % 2 == (1 if parity == 'odd' else 0) }}"
-  - condition: state
-    entity_id: !input upgrade
-    state: "on"
-  - condition: template
-    value_template: >-
-      {{ not state_attr(item, 'in_progress') and
-         as_timestamp(now()) - as_timestamp(states[item].last_updated) >= 3600 * hours }}
-  - condition: state
-    entity_id: !input grid
-    state: "on"
-    for: {minutes: 30}
-  - condition: state
-    entity_id: !input connection
-    state: "on"
-    for: {minutes: 30}
-  - condition: numeric_state
-    entity_id: !input voltage
-    above: 190
-    below: 260
-  - condition: template
-    value_template: "{{ 0 <= as_timestamp(now()) - as_timestamp(states[volts].last_reported, 0) < 120 }}"
-  - condition: numeric_state
-    entity_id: !input battery
-    above: 50
-    below: 100.01
-  - condition: state
-    entity_id: !input manager
-    state: idle
-  - condition: template
-    value_template: >-
-      {{ 0 <= as_timestamp(now()) - as_timestamp(states(last_backup), 0) < 43200 and
-         (plug == '' or (is_state(plug, 'off') and
-         as_timestamp(now()) - as_timestamp(states[plug].last_changed) >= 300) or
-         (idle != '' and is_state(plug, 'on') and 0 <= states(idle) | float(-1) < 10 and
-         0 <= as_timestamp(now()) - as_timestamp(states[idle].last_reported, 0) < 120)) }}
-  - if:
-      - condition: template
-        value_template: "{{ do_install }}"
-    then:
-      - if:
-          - condition: template
-            value_template: "{{ request_backup }}"
-        then:
-          - action: update.install
-            target: {entity_id: !input upgrade}
-            data: {backup: true}
-            continue_on_error: true
-        else:
-          - action: update.install
-            target: {entity_id: !input upgrade}
-            continue_on_error: true
-      - delay: "00:20:00"
-      - condition: template
-        value_template: "{{ not is_state(item, 'off') }}"
-      - action: persistent_notification.create
-        data:
-          title: Check the update
-          message: "{{ item }} has not confirmed completion. Check its version and logs."
-    else:
-      - action: persistent_notification.create
-        data:
-          title: Update ready
-          message: "{{ item }} passed all checks. Automatic installation is disabled."
-          notification_id: "power_check_{{ item }}"
+      {{ now().weekday() == ['mon','tue','wed','thu','fri','sat','sun'].index(day)
+         and (parity == 'every' or now().isocalendar().week % 2 == (1 if parity == 'odd' else 0))
+         and 0 <= extra_checks <= 6 and 5 <= interval_minutes <= 120 }}
+  - variables:
+      start_date: "{{ now().date() | string }}"
+      candidate: "version-{{ state_attr(item, 'latest_version') }}"
+  - repeat:
+      count: "{{ 1 + extra_checks | int }}"
+      sequence:
+        - if:
+            - condition: template
+              value_template: "{{ repeat.index > 1 }}"
+          then:
+            - delay:
+                minutes: !input retry_minutes
+        - variables:
+            reason: >-
+              {% set t = as_timestamp(now()) %}
+              {% if now().date() | string != start_date %}Schedule day ended
+              {% elif grid_id == link_id or state_attr(volts, 'unit_of_measurement') not in [none, 'V']
+                    or state_attr(battery_id, 'unit_of_measurement') not in [none, '%']
+                    or (idle != '' and (plug == '' or state_attr(idle, 'unit_of_measurement') not in [none, 'W'])) %}Invalid entity assignments
+              {% elif not is_state(item, 'on') %}No available update
+              {% elif 'version-' ~ state_attr(item, 'latest_version') != candidate %}Update version changed
+              {% elif state_attr(item, 'in_progress') %}Update already in progress
+              {% elif t - as_timestamp(states[item].last_updated) < 3600 * hours %}Waiting for update stability
+              {% elif not is_state(grid_id, 'on') or t - as_timestamp(states[grid_id].last_changed) < 1800 %}Grid not stable
+              {% elif not is_state(link_id, 'on') or t - as_timestamp(states[link_id].last_changed) < 1800 %}Inverter not connected long enough
+              {% elif not 190 < states(volts) | float(-1) < 260 %}Voltage outside range
+              {% elif not 0 <= t - as_timestamp(states[volts].last_reported, 0) < 120 %}Stale voltage
+              {% elif not 50 < states(battery_id) | float(-1) <= 100 %}Battery too low or unavailable
+              {% elif not is_state(manager_id, 'idle') %}Backup manager not idle
+              {% elif not 0 <= t - as_timestamp(states(last_backup), 0) < 43200 %}Recent backup required
+              {% elif plug != '' and not (
+                (is_state(plug, 'off') and t - as_timestamp(states[plug].last_changed) >= 300) or
+                (idle != '' and is_state(plug, 'on') and 0 <= states(idle) | float(-1) < 10 and
+                 0 <= t - as_timestamp(states[idle].last_reported, 0) < 120)) %}Plug not idle
+              {% else %}Ready{% endif %}
+        - if:
+            - condition: template
+              value_template: "{{ reason == 'Ready' }}"
+          then:
+            - if:
+                - condition: template
+                  value_template: "{{ do_install }}"
+              then:
+                - if:
+                    - condition: template
+                      value_template: "{{ request_backup }}"
+                  then:
+                    - action: update.install
+                      target: {entity_id: !input upgrade}
+                      data: {backup: true}
+                      continue_on_error: true
+                  else:
+                    - action: update.install
+                      target: {entity_id: !input upgrade}
+                      continue_on_error: true
+                - delay: "00:20:00"
+                - condition: template
+                  value_template: "{{ not is_state(item, 'off') }}"
+                - action: persistent_notification.create
+                  data:
+                    title: Check the update
+                    message: "{{ item }} has not confirmed completion. Check its version and logs."
+              else:
+                - action: persistent_notification.create
+                  data:
+                    title: Update ready
+                    message: "{{ item }} passed all checks. Automatic installation is disabled."
+                    notification_id: "power_check_{{ item }}"
+            - stop: Readiness check succeeded
+        - variables:
+            will_retry: >-
+              {{ not repeat.last and reason not in ['Schedule day ended', 'No available update',
+                 'Invalid entity assignments', 'Update already in progress', 'Update version changed']
+                 and (now() + timedelta(minutes=interval_minutes)).date() | string == start_date }}
+        - if:
+            - condition: template
+              value_template: "{{ write_log }}"
+          then:
+            - action: logbook.log
+              continue_on_error: true
+              data:
+                name: Power-Aware Updates
+                entity_id: !input upgrade
+                message: >-
+                  {{ item }} skipped check {{ repeat.index }} of {{ 1 + extra_checks | int }}.
+                  {{ reason }}. {{ 'Retry in ' ~ interval_minutes ~ ' min.' if will_retry else 'No more checks this run.' }}
+        - if:
+            - condition: template
+              value_template: "{{ not will_retry }}"
+          then:
+            - stop: No further readiness checks

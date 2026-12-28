@@ -42,8 +42,8 @@ async def run(directory):
     )
     assert not blueprint.validate()
     sections = source["blueprint"]["input"]
-    assert set(sections) == {'setup', 'target_device', 'power_supply', 'backup_status', 'timing', 'activity', 'installation'}
-    assert set(blueprint.inputs) == set('check_only upgrade grid connection voltage battery backup_time manager weekday schedule week age load idle_meter install backup'.split())
+    assert set(sections) == {'setup', 'target_device', 'power_supply', 'backup_status', 'timing', 'retries', 'activity', 'installation'}
+    assert set(blueprint.inputs) == set('check_only upgrade grid connection voltage battery backup_time manager weekday schedule week age retry_count retry_minutes log_skips load idle_meter install backup'.split())
     assert blueprint.inputs["install"]["default"] is False
     for section in sections.values():
         if section.get("collapsed"):
@@ -60,12 +60,21 @@ async def run(directory):
 
     hass.services.async_register("persistent_notification", "create", report)
 
-    async def compile_rule(**options):
+    async def compile_rule(*, fast=False, **options):
         values = BlueprintInputs(
             blueprint, {"use_blueprint": {"input": {**INPUTS, **options}}}
         )
         values.validate()
-        config = await async_validate_config_item(hass, "test", values.async_substitute())
+        raw = values.async_substitute()
+        if fast:
+            # Only replace the wait in the simulated retry cases.
+            step = raw["actions"][-1]["repeat"]["sequence"][0]["then"][0]
+            assert step["delay"]["minutes"] == 5
+            step["delay"] = {"milliseconds": 1}
+            follow_up = raw["actions"][-1]["repeat"]["sequence"][2]["then"][0]["then"][1]
+            assert follow_up["delay"] == "00:20:00"
+            follow_up["delay"] = {"milliseconds": 1}
+        config = await async_validate_config_item(hass, "test", raw)
         assert config["triggers"]
         return Script(
             hass, config["actions"], "test", "automation", variables=config["variables"]
@@ -146,6 +155,44 @@ async def run(directory):
     set_state("upgrade", "on")
     await expect(rule, "waiting period after update appears")
 
+    assert blueprint.inputs["retry_count"]["default"] == 0
+    assert blueprint.inputs["log_skips"]["default"] is False
+    logs = []
+    recovery = None
+
+    async def log(call):
+        print("ACTIVITY", call.data["message"])
+        logs.append(call.data["message"])
+        calls.append("log")
+        if recovery:
+            recovery()
+
+    hass.services.async_register("logbook", "log", log)
+    single = await compile_rule(weekday=day, log_skips=True)
+    await expect(single, "record stability skip", "log")
+    assert "stability" in logs[-1]
+    set_state("upgrade", "off")
+    await expect(single, "record missing update", "log")
+    assert "No available update" in logs[-1]
+    set_state("upgrade", "on", age=73 * 3600, attrs={"latest_version":"1.1"})
+    set_state("battery", 30)
+    retry = await compile_rule(weekday=day, retry_count=2, retry_minutes=5, log_skips=True, fast=True)
+    # The daily boundary is a deliberate limit even for accelerated tests.
+    if (now + timedelta(minutes=5)).date() == today:
+        await expect(retry, "bounded retries", "log", "log", "log")
+        assert "Battery too low" in logs[-1] and "No more" in logs[-1]
+        recovery = lambda: set_state("battery", 80)
+        await expect(retry, "one notification after recovery", "log", notification)
+        await expect(retry, "success cancels remaining attempts", notification)
+        install_once = await compile_rule(weekday=day, retry_count=2, retry_minutes=5,
+                                          install=True, backup=True, log_skips=True, fast=True)
+        await expect(install_once, "one simulated install even if unconfirmed", "update.install", notification)
+        set_state("battery", 30)
+        recovery = lambda: set_state("upgrade", "on", attrs={"latest_version":"1.2"})
+        await expect(retry, "changed target stops retry", "log", "log")
+        assert "version changed" in logs[-1]
+    else:
+        await expect(retry, "no retry across midnight", "log")
     await hass.async_stop(force=True)
 
 
