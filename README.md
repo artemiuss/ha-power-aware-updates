@@ -2,7 +2,10 @@
 
 Check for updates at a chosen time while accounting for unstable grid power, backup status and optional appliance activity. This blueprint starts in **notification-only mode**.
 
-[Download v0.1.0](https://github.com/artemiuss/ha-power-aware-updates/releases/tag/v0.1.0) · [MIT license](LICENSE)
+[![CI](https://github.com/artemiuss/ha-power-aware-updates/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/artemiuss/ha-power-aware-updates/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/artemiuss/ha-power-aware-updates)](https://github.com/artemiuss/ha-power-aware-updates/releases/latest)
+
+[Download the latest release](https://github.com/artemiuss/ha-power-aware-updates/releases/latest) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
 ![Power-Aware Updates with simulated readings](docs/preview.png)
 
@@ -22,8 +25,18 @@ Check for updates at a chosen time while accounting for unstable grid power, bac
 
 Enable pre-install backup only for targets that support it. When an install runs, a follow-up notification checks for an unresolved update after 20 minutes. Restarting Home Assistant interrupts that delay. Keep independent follow-up checks for Core and OS. The blueprint does not roll back firmware or enforce a release channel. Test with automatic installation disabled.
 
+## Upgrade and rollback
+
+The packaged files match v0.1.0 byte for byte. Existing installations can keep their current configuration.
+
+Save the current blueprint and automation YAML. Disable the affected schedules while updating. Replace the blueprint at its existing path and reload automations. Check each target, local schedule and install option. Verify a notification-only run before enabling installation. To revert, restore both files and reload automations. This only reverts automation logic. It cannot reverse an installed update.
+
+## Verification
+
+CI checks week and day selection, the 72-hour wait, backup age, load freshness, grid status and notification-only behavior. See [local test instructions](CONTRIBUTING.md) and [private security reporting](SECURITY.md).
+
 ## Home Assistant Power
 
 [Battery Tray](https://github.com/artemiuss/ha-battery-tray) · [Battery Forecast](https://github.com/artemiuss/ha-battery-forecast) · [Grid Load Manager](https://github.com/artemiuss/ha-grid-load-manager) · **Power-Aware Updates** · [Plug Monitoring](https://github.com/artemiuss/ha-plug-monitoring)
 
-[Browse the collection](https://github.com/artemiuss?tab=repositories&q=topic%3Aha-power-suite)
+[Browse the collection](https://github.com/search?q=user%3Aartemiuss+topic%3Aha-power-suite&type=repositories)

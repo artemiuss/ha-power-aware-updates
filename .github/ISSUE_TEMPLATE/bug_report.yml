@@ -1,0 +1,36 @@
+name: Bug report
+description: Report unexpected behavior.
+body:
+- type: markdown
+  attributes:
+    value: Use fictional sensor names and readings. Remove tokens, URLs and device identifiers. [Report security
+      issues privately](https://github.com/artemiuss/ha-power-aware-updates/security/advisories/new).
+- type: textarea
+  id: environment
+  attributes:
+    label: Environment
+    description: Home Assistant Core version, schedule, ISO week option, backup age and the last step in a redacted
+      trace.
+  validations:
+    required: true
+- type: textarea
+  id: steps_to_reproduce
+  attributes:
+    label: Steps to reproduce
+    description: Give a minimal example with fictional data.
+  validations:
+    required: true
+- type: textarea
+  id: expected_result
+  attributes:
+    label: Expected result
+    description: Describe what you expected.
+  validations:
+    required: false
+- type: textarea
+  id: actual_result
+  attributes:
+    label: Actual result
+    description: Include any relevant redacted error or output.
+  validations:
+    required: false
