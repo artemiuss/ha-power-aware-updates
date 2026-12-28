@@ -4,7 +4,7 @@ For a bug report, include Home Assistant Core version, schedule, ISO week option
 
 ## Local tests
 
-Use Python 3.14.5. CI runs the following commands in separate environments for Home Assistant Core 2026.11.3 and 2026.12.3.
+Use the latest patch of Python 3.14. CI runs the following commands in separate environments for Home Assistant Core 2026.11.3 and 2026.12.3.
 
 ```sh
 python3.14 -m venv /tmp/ha-power-aware-updates-tests
