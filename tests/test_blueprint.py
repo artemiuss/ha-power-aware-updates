@@ -14,6 +14,7 @@ from homeassistant.components.automation.config import (
 from homeassistant.components.blueprint.models import Blueprint, BlueprintInputs
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers.script import Script
+from homeassistant.helpers.template import Template
 from homeassistant.util.yaml import load_yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,6 +28,47 @@ INPUTS = {
     "manager": "sensor.manager",
     "battery": "sensor.battery",
 }
+
+
+def check_card(hass):
+    """The card must name exactly the readings that keep the blueprint waiting."""
+    card = load_yaml(str(ROOT / "card.yaml"))
+    assert card["type"] == "markdown"
+    grid, link = "binary_sensor.inverter_grid", "binary_sensor.inverter_connection"
+    voltage, battery = "sensor.inverter_grid_l1_voltage", "sensor.inverter_battery"
+    manager, backup = "sensor.backup_backup_manager_state", "sensor.backup_last_successful_automatic_backup"
+    now = time.time()
+    hours = lambda n: datetime.fromtimestamp(now - n * 3600, UTC).isoformat()
+    good = {grid: ("on", 1801), link: ("on", 1801), voltage: (230, 0), battery: (51, 0),
+            manager: ("idle", 0), backup: (hours(11.9), 0)}
+
+    def shown(**changes):
+        for key, (value, age) in (good | changes).items():
+            hass.states.async_remove(key)
+            if value is not None:
+                hass.states.async_set(key, str(value), timestamp=now - age)
+        text = Template(card["content"], hass).async_render(parse_result=False)
+        assert text.count("<small>") == 1
+        return text.split("\n")[0]
+
+    assert shown() == "**Power and backup are ready**"
+    power, recent = "grid power", "an automatic backup from the last 12 hours"
+    volts = "a fresh voltage reading of 190–260 V"
+    for change, reason in [
+        ({grid: ("off", 9999)}, power), ({grid: ("unavailable", 9999)}, power), ({grid: (None, 0)}, power),
+        ({grid: ("on", 1700)}, "30 minutes of stable grid power"),
+        ({link: ("off", 9999)}, "the inverter link"), ({link: (None, 0)}, "the inverter link"),
+        ({link: ("on", 1700)}, "30 minutes of stable inverter link"),
+        ({voltage: (190, 0)}, volts), ({voltage: (260, 0)}, volts), ({voltage: (230, 130)}, volts),
+        ({voltage: (None, 0)}, volts), ({battery: (50, 0)}, "charge above 50%"),
+        ({battery: ("unknown", 0)}, "charge above 50%"), ({manager: ("create_backup", 0)}, "an idle backup manager"),
+        ({backup: (hours(12.1), 0)}, recent), ({backup: ("unknown", 0)}, recent), ({backup: (hours(-1), 0)}, recent),
+    ]:
+        assert shown(**change) == "**Waiting for** " + reason, (change, shown(**change))
+    # During an outage the voltage says nothing new.
+    assert shown(**{grid: ("off", 60), voltage: (6, 0), battery: (47, 0), backup: (hours(22), 0)}) == \
+        "**Waiting for** grid power, charge above 50%, " + recent
+    print("PASS card names what updates wait for")
 
 
 async def run(directory):
@@ -49,12 +91,7 @@ async def run(directory):
         if section.get("collapsed"):
             assert all("default" in field for field in section["input"].values())
     print("PASS editor sections, stable input IDs and opt-in defaults")
-    frame, hidden = load_yaml(str(ROOT / "card.yaml"))["cards"]
-    assert frame["show_header_toggle"] is False
-    note = frame["entities"][0]
-    assert note["type"] == "custom:hui-markdown-card" and note["text_only"] is True
-    # The hidden card makes Home Assistant load the Markdown element.
-    assert hidden["type"] == "markdown" and hidden["show_empty"] is False
+    check_card(hass)
     assert blueprint.inputs["check_only"]["default"] is False
     calls = []
     reports = []

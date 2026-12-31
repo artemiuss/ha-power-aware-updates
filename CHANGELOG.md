@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.8.0
+
+- Replace the six readings on the example card with one line: ready, or what updates are waiting for. It is now a standard Markdown card. The blueprint is unchanged. Paste the new [card.yaml](card.yaml) and keep your entity IDs.
+
+[Compare with v0.7.0](https://github.com/artemiuss/ha-power-aware-updates/compare/v0.7.0...v0.8.0)
+
 ## v0.7.0
 
 - Explain in small print on the example card what the readings are for and which default limits they must meet. The blueprint is unchanged.

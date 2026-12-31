@@ -1,35 +1,43 @@
-# Home Assistant loads the Markdown element inside the first card only when a Markdown
-# card is present, so keep the last, empty card. It stays hidden.
-type: vertical-stack
-cards:
-  - type: entities
-    title: Update prerequisites
-    show_header_toggle: false
-    entities:
-      - type: custom:hui-markdown-card
-        text_only: true
-        content: >-
-          <small>Scheduled updates run only when a power cut is unlikely to interrupt them
-          and a recent backup exists. By default they need the grid and inverter link on for
-          30 minutes, 190–260 V, more than 50% charge, an idle backup manager and an automatic
-          backup from the last 12 hours. Otherwise the update waits for its next check.</small>
-      - entity: binary_sensor.inverter_grid
-        name: Grid power
-        icon: mdi:transmission-tower
-      - entity: binary_sensor.inverter_connection
-        name: Inverter link
-        icon: mdi:lan-connect
-      - entity: sensor.inverter_grid_l1_voltage
-        name: Supply voltage
-      - entity: sensor.inverter_battery
-        name: Battery charge
-      - entity: sensor.backup_backup_manager_state
-        name: Backup manager
-        icon: mdi:backup-restore
-      - entity: sensor.backup_last_successful_automatic_backup
-        name: Last backup
-      - type: section
-        label: Check the automation trace for all conditions
-  - type: markdown
-    show_empty: false
-    content: "{{ '' }}"
+# Shows whether power and backup allow updates now. The limits are the blueprint defaults.
+type: markdown
+title: Updates
+content: |-
+  {%- set grid = 'binary_sensor.inverter_grid' -%}
+  {%- set connection = 'binary_sensor.inverter_connection' -%}
+  {%- set voltage = 'sensor.inverter_grid_l1_voltage' -%}
+  {%- set battery = 'sensor.inverter_battery' -%}
+  {%- set manager = 'sensor.backup_backup_manager_state' -%}
+  {%- set backup = 'sensor.backup_last_successful_automatic_backup' -%}
+  {%- set t = as_timestamp(now()) -%}
+  {%- set on = namespace(wait=[]) -%}
+  {%- if not is_state(grid, 'on') -%}
+    {%- set on.wait = on.wait + ['grid power'] -%}
+  {%- else -%}
+    {%- if t - as_timestamp(states[grid].last_changed) < 1800 -%}
+      {%- set on.wait = on.wait + ['30 minutes of stable grid power'] -%}
+    {%- endif -%}
+    {%- if not (190 < states(voltage) | float(-1) < 260 and 0 <= t - as_timestamp(states[voltage].last_reported, 0) < 120) -%}
+      {%- set on.wait = on.wait + ['a fresh voltage reading of 190–260 V'] -%}
+    {%- endif -%}
+  {%- endif -%}
+  {%- if not is_state(connection, 'on') -%}
+    {%- set on.wait = on.wait + ['the inverter link'] -%}
+  {%- elif t - as_timestamp(states[connection].last_changed) < 1800 -%}
+    {%- set on.wait = on.wait + ['30 minutes of stable inverter link'] -%}
+  {%- endif -%}
+  {%- if not 50 < states(battery) | float(-1) <= 100 -%}
+    {%- set on.wait = on.wait + ['charge above 50%'] -%}
+  {%- endif -%}
+  {%- if not is_state(manager, 'idle') -%}
+    {%- set on.wait = on.wait + ['an idle backup manager'] -%}
+  {%- endif -%}
+  {%- if not 0 <= t - as_timestamp(states(backup), 0) < 43200 -%}
+    {%- set on.wait = on.wait + ['an automatic backup from the last 12 hours'] -%}
+  {%- endif -%}
+  {%- if on.wait -%}
+    **Waiting for** {{ on.wait | join(', ') }}
+  {%- else -%}
+    **Power and backup are ready**
+  {%- endif %}
+
+  <small>Scheduled updates run only when a power cut is unlikely to interrupt them and a recent backup exists. Otherwise they wait for their next check.</small>
