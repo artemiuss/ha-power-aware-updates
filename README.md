@@ -9,7 +9,7 @@ Check for updates at a chosen time while accounting for unstable grid power, bac
 
 [Download the latest release](https://github.com/artemiuss/ha-power-aware-updates/releases/latest) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
-![Power-Aware Updates with simulated readings](docs/preview.png)
+<img src="docs/preview.png" alt="Updates card naming what updates wait for, with simulated readings" width="460">
 
 ## Missed checks
 
