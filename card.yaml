@@ -1,4 +1,4 @@
-# Shows whether power and backup allow updates now. The limits are the blueprint defaults.
+# Shows whether power and backup allow updates now. The limits are the same as in the blueprint.
 type: markdown
 title: Updates
 content: |-

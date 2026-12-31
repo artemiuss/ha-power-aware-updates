@@ -32,7 +32,7 @@ Use the button to preview and import from the main branch. For a specific releas
 1. Import the raw [power_updates.yaml](power_updates.yaml) URL in Settings → Automations & scenes → Blueprints or copy it into `config/blueprints/automation/artemiuss/` and reload automations.
 2. Create one automation per update entity. Choose a day, local time and optionally even or odd ISO weeks. Stagger updates, especially if a restart is expected.
 3. Map both binary sensors, grid voltage in volts, charge in percent, the last successful automatic backup timestamp and backup manager. For a smart plug also select its switch. The optional idle power sensor must belong to that switch.
-4. Paste [card.yaml](card.yaml) into a Manual card after substituting your entity IDs. The card says whether power and backup allow updates now, or what they wait for. It uses the blueprint's fixed limits. It does not check the schedule, the update's age or whether a plug is idle. Inspect the automation trace and a successful notification before deciding whether to enable installs. Disable any overlapping update schedules.
+4. Paste [card.yaml](card.yaml) into a Manual card after substituting your entity IDs. The card says whether power and backup allow updates now, or what they wait for. It uses the blueprint's fixed limits. It does not check the units of your sensors, the schedule, the update's age or whether a plug is idle. Inspect the automation trace and a successful notification before deciding whether to enable installs. Disable any overlapping update schedules.
 
 ## What blocks an update
 
