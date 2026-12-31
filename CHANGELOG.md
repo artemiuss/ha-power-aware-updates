@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.7.0
+
+- Explain in small print on the example card what the readings are for and which default limits they must meet. The blueprint is unchanged.
+
+[Compare with v0.6.0](https://github.com/artemiuss/ha-power-aware-updates/compare/v0.6.0...v0.7.0)
+
 ## v0.6.0
 
 - Expand tests for invalid readings, update progress, future backups and one-shot requests with and without a backup.

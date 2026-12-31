@@ -32,7 +32,9 @@ Use the button to preview and import from the main branch. For a specific releas
 1. Import the raw [power_updates.yaml](power_updates.yaml) URL in Settings → Automations & scenes → Blueprints or copy it into `config/blueprints/automation/artemiuss/` and reload automations.
 2. Create one automation per update entity. Choose a day, local time and optionally even or odd ISO weeks. Stagger updates, especially if a restart is expected.
 3. Map both binary sensors, grid voltage in volts, charge in percent, the last successful automatic backup timestamp and backup manager. For a smart plug also select its switch. The optional idle power sensor must belong to that switch.
-4. Paste [card.yaml](card.yaml) into a Manual card after substituting your entity IDs. Inspect the automation trace and a successful notification before deciding whether to enable installs. Disable any overlapping update schedules.
+4. Paste [card.yaml](card.yaml) into a Manual card after substituting your entity IDs. If you change the default limits, change them in the note at the top of the card too. Keep the empty Markdown card at the end. It stays hidden and makes Home Assistant load the note. Inspect the automation trace and a successful notification before deciding whether to enable installs. Disable any overlapping update schedules.
+
+The card shows its text through Home Assistant's own Markdown element inside an entities card. This arrangement is not a documented feature. If a future version shows an error in its place, remove the first entity from the card.
 
 ## What blocks an update
 

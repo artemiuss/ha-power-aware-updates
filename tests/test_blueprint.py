@@ -49,7 +49,12 @@ async def run(directory):
         if section.get("collapsed"):
             assert all("default" in field for field in section["input"].values())
     print("PASS editor sections, stable input IDs and opt-in defaults")
-    assert load_yaml(str(ROOT / "card.yaml"))["show_header_toggle"] is False
+    frame, hidden = load_yaml(str(ROOT / "card.yaml"))["cards"]
+    assert frame["show_header_toggle"] is False
+    note = frame["entities"][0]
+    assert note["type"] == "custom:hui-markdown-card" and note["text_only"] is True
+    # The hidden card makes Home Assistant load the Markdown element.
+    assert hidden["type"] == "markdown" and hidden["show_empty"] is False
     assert blueprint.inputs["check_only"]["default"] is False
     calls = []
     reports = []

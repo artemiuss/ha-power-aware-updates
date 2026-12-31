@@ -1,21 +1,35 @@
-type: entities
-title: Update prerequisites
-show_header_toggle: false
-entities:
-  - entity: binary_sensor.inverter_grid
-    name: Grid power
-    icon: mdi:transmission-tower
-  - entity: binary_sensor.inverter_connection
-    name: Inverter link
-    icon: mdi:lan-connect
-  - entity: sensor.inverter_grid_l1_voltage
-    name: Supply voltage
-  - entity: sensor.inverter_battery
-    name: Battery charge
-  - entity: sensor.backup_backup_manager_state
-    name: Backup manager
-    icon: mdi:backup-restore
-  - entity: sensor.backup_last_successful_automatic_backup
-    name: Last backup
-  - type: section
-    label: Check the automation trace for all conditions
+# Home Assistant loads the Markdown element inside the first card only when a Markdown
+# card is present, so keep the last, empty card. It stays hidden.
+type: vertical-stack
+cards:
+  - type: entities
+    title: Update prerequisites
+    show_header_toggle: false
+    entities:
+      - type: custom:hui-markdown-card
+        text_only: true
+        content: >-
+          <small>Scheduled updates run only when a power cut is unlikely to interrupt them
+          and a recent backup exists. By default they need the grid and inverter link on for
+          30 minutes, 190–260 V, more than 50% charge, an idle backup manager and an automatic
+          backup from the last 12 hours. Otherwise the update waits for its next check.</small>
+      - entity: binary_sensor.inverter_grid
+        name: Grid power
+        icon: mdi:transmission-tower
+      - entity: binary_sensor.inverter_connection
+        name: Inverter link
+        icon: mdi:lan-connect
+      - entity: sensor.inverter_grid_l1_voltage
+        name: Supply voltage
+      - entity: sensor.inverter_battery
+        name: Battery charge
+      - entity: sensor.backup_backup_manager_state
+        name: Backup manager
+        icon: mdi:backup-restore
+      - entity: sensor.backup_last_successful_automatic_backup
+        name: Last backup
+      - type: section
+        label: Check the automation trace for all conditions
+  - type: markdown
+    show_empty: false
+    content: "{{ '' }}"
