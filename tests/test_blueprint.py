@@ -134,10 +134,13 @@ async def run(directory):
         print("PASS", label)
 
     requests = []
+    installed = None
 
     async def record(call):
         requests.append(dict(call.data))
         calls.append(f"{call.domain}.{call.service}")
+        if installed:
+            installed()
 
     hass.services.async_register("update", "install", record)
     assert blueprint.inputs["install"]["default"] is False
@@ -288,6 +291,39 @@ async def run(directory):
         requests.clear()
         await expect(install, f"single simulated installation with backup={backup}", "update.install", notification)
         assert len(requests) == 1 and requests[0].get("backup", False) is backup
+    # The follow-up asks about the version requested by this run, not about a later one.
+    follow_up = await compile_rule(weekday=day, retry_minutes=5, install=True, fast=True)
+    newer = {"installed_version": "1.1", "latest_version": "1.2", "in_progress": False}
+    firmware = "20230913-112003/v1.14.0-gcb84623"
+    for label, before, state, after, confirmed in (
+        ("requested version, next one available", ("1.0", "1.1"), "on", newer, True),
+        ("requested version, next one installing", ("1.0", "1.1"), "on", newer | {"in_progress": True}, True),
+        ("no update left", ("1.0", "1.1"), "off", {"installed_version": "1.1", "latest_version": "1.1"}, True),
+        ("newer than requested", ("1.9", "1.10"), "on", {"installed_version": "1.11", "latest_version": "1.12"}, True),
+        ("requested version that cannot be compared", ("old", firmware), "on",
+         {"installed_version": firmware, "latest_version": "new"}, True),
+        ("old version", ("1.0", "1.1"), "on", {"installed_version": "1.0", "latest_version": "1.1"}, False),
+        ("old version, next one available", ("1.0", "1.1"), "on", newer | {"installed_version": "1.0"}, False),
+        ("old version, still installing", ("1.0", "1.1"), "on",
+         {"installed_version": "1.0", "latest_version": "1.1", "in_progress": True}, False),
+        ("older than requested", ("1.8", "1.10"), "on", {"installed_version": "1.9", "latest_version": "1.10"}, False),
+        ("1.1 is not 1.10", ("1.0", "1.10"), "on", {"installed_version": "1.1", "latest_version": "1.10"}, False),
+        ("other version that cannot be compared", ("old", firmware), "on",
+         {"installed_version": "other", "latest_version": firmware}, False),
+        ("version unchanged though it compares as newer", ("2.0", "1.1"), "on",
+         {"installed_version": "2.0", "latest_version": "1.2"}, False),
+        ("unavailable entity", ("1.0", "1.1"), "unavailable", {}, False),
+        ("unknown state without versions", ("1.0", "1.1"), "unknown",
+         {"installed_version": None, "latest_version": None}, False),
+        ("no version attributes at all", None, "on", {}, False),
+        ("removed entity", ("1.0", "1.1"), None, {}, False),
+    ):
+        set_state("upgrade", "off")
+        set_state("upgrade", "on", age=73 * 3600,
+                  attrs=dict(zip(("installed_version", "latest_version"), before)) if before else None)
+        installed = lambda: set_state("upgrade", state, attrs=after) if state else hass.states.async_remove(INPUTS["upgrade"])
+        await expect(follow_up, f"follow-up with {label}", "update.install", *([] if confirmed else [notification]))
+        assert confirmed or "has not confirmed completion" in reports[-1]
     await hass.async_stop(force=True)
 
 
