@@ -218,7 +218,8 @@ actions:
               {% elif plug != '' and not (
                 (is_state(plug, 'off') and t - as_timestamp(states[plug].last_changed) >= 300) or
                 (idle != '' and is_state(plug, 'on') and 0 <= states(idle) | float(-1) < 10 and
-                 0 <= t - as_timestamp(states[idle].last_reported, 0) < 120)) %}Plug not idle
+                 0 <= t - as_timestamp(states[idle].last_reported, 0) < 120 and
+                 states[idle].last_reported > states[plug].last_changed)) %}Plug not idle
               {% else %}Ready{% endif %}
         - if:
             - condition: template

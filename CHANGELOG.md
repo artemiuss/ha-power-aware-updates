@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Wait for a power reading received after the plug turned on before treating its appliance as idle. A 0 W reading from before that no longer allows an update.
+
 ## v0.8.0
 
 - Replace the six readings on the example card with one line: ready, or what updates are waiting for. It is now a standard Markdown card. The blueprint is unchanged. Paste the new [card.yaml](card.yaml) and keep your entity IDs.
