@@ -188,6 +188,7 @@ actions:
   - variables:
       start_date: "{{ now().date() | string }}"
       candidate: "version-{{ state_attr(item, 'latest_version') }}"
+      previous: "version-{{ state_attr(item, 'installed_version') }}"
   - repeat:
       count: "{{ 1 + extra_checks | int }}"
       sequence:
@@ -242,8 +243,16 @@ actions:
                       target: {entity_id: !input upgrade}
                       continue_on_error: true
                 - delay: "00:20:00"
+                # A later version may already be available. Uncomparable versions must match exactly.
                 - condition: template
-                  value_template: "{{ not is_state(item, 'off') }}"
+                  value_template: >-
+                    {% set current = state_attr(item, 'installed_version') %}
+                    {% set installed = version(current | string) %}
+                    {% set wanted = version(candidate[8:]) %}
+                    {{ not (is_state(item, 'off')
+                       or (current is not none and 'version-' ~ current != previous
+                           and ('version-' ~ current == candidate
+                                or (installed.valid and wanted.valid and installed > wanted)))) }}
                 - action: persistent_notification.create
                   data:
                     title: Check the update

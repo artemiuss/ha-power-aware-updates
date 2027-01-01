@@ -41,7 +41,7 @@ Use the button to preview and import from the main branch. For a specific releas
 - Charge at or below 50%, a busy backup manager or an automatic backup timestamp outside the last 12 hours.
 - A selected plug that has not been off for five minutes. If you explicitly add an idle meter, a powered plug can also qualify below 10 W with a fresh report received after the plug turned on. Omit this option on equipment that must be off.
 
-Enable pre-install backup only for targets that support it. When an install runs, a follow-up notification checks for an unresolved update after 20 minutes. Restarting Home Assistant interrupts that delay. Keep independent follow-up checks for Core and OS. The blueprint does not roll back firmware or enforce a release channel. Test with automatic installation disabled.
+Enable pre-install backup only for targets that support it. When an install runs, a follow-up after 20 minutes notifies you unless the requested version, or a newer one, is installed. A later version that is already available does not count as a failure. Restarting Home Assistant interrupts that delay. Keep independent follow-up checks for Core and OS. The blueprint does not roll back firmware or enforce a release channel. Test with automatic installation disabled.
 
 ## Upgrade and rollback
 

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Wait for a power reading received after the plug turned on before treating its appliance as idle. A 0 W reading from before that no longer allows an update.
+- Do not warn about an unconfirmed installation when the requested version is installed and the next one is already available.
 
 ## v0.8.0
 
