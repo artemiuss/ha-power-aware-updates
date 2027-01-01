@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## v0.8.1
 
 - Wait for a power reading received after the plug turned on before treating its appliance as idle. A 0 W reading from before that no longer allows an update.
 - Do not warn about an unconfirmed installation when the requested version is installed and the next one is already available.
+
+[Compare with v0.8.0](https://github.com/artemiuss/ha-power-aware-updates/compare/v0.8.0...v0.8.1)
 
 ## v0.8.0
 
