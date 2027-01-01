@@ -195,6 +195,29 @@ async def run(directory):
     await expect(plug, "stale power")
     set_state("sensor.watts", 3)
     await expect(plug, "fresh idle reading", notification)
+    # A reading taken before the plug turned on says nothing about the appliance. The value never changes here,
+    # so only the report time tells the readings apart.
+    powered = await compile_rule(weekday=day, load="switch.plug", idle_meter="sensor.watts",
+                                 retry_minutes=5, install=True, fast=True)
+    for last, turned_on, report, expected in (
+        (45, 5, None, ()),  # no report since the plug turned on
+        (5, 5, None, ()),  # the same moment is not after it either
+        (45, 5, (500, 1), ()),
+        (45, 5, (0, 1), ("update.install", notification)),
+        # After a restart the switch counts as just changed, and any later report is enough.
+        (20, 20, (0, 10), ("update.install", notification)),
+    ):
+        for key in ("switch.plug", "sensor.watts"):
+            hass.states.async_remove(key)
+        moment = time.time()
+        hass.states.async_set("switch.plug", "off", timestamp=moment - 900)
+        hass.states.async_set("sensor.watts", "0", timestamp=moment - last)
+        hass.states.async_set("switch.plug", "on", timestamp=moment - turned_on)
+        if report:
+            hass.states.async_set("sensor.watts", str(report[0]), timestamp=moment - report[1])
+        await expect(powered, f"power read {last} s ago, plug on for {turned_on} s, then {report}", *expected)
+    hass.states.async_remove("sensor.watts")
+    await expect(powered, "missing power meter")
     set_state("upgrade", "off")
     await expect(rule, "no update available")
     set_state("upgrade", "on")
